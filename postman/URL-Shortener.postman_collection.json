@@ -1,0 +1,112 @@
+{
+  "info": {
+    "name": "URL Shortener API",
+    "description": "Coleção para a API NestJS do encurtador de URLs (health, CRUD em /urls e redirecionamento por código).\n\nVariáveis: `baseUrl` (ex.: http://localhost:3000) e `shortCode` (preencha após criar um link ou use um código existente).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "shortCode",
+      "value": "exemplo"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "Retorna `{ status: 'ok', timestamp }`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "URLs",
+      "item": [
+        {
+          "name": "POST Criar URL (automático)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"originalUrl\": \"https://example.com/path\"\n}"
+            },
+            "url": "{{baseUrl}}/urls",
+            "description": "Cria um short code gerado. Opcionalmente envie `expiresIn` (segundos, inteiro ≥ 1).\n\nResposta 201: `shortCode`, `shortUrl`, `originalUrl`, `createdAt`, `expiresAt`."
+          },
+          "response": []
+        },
+        {
+          "name": "POST Criar URL (customCode + expiração)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"originalUrl\": \"https://example.com/custom\",\n  \"customCode\": \"meu-link\",\n  \"expiresIn\": 86400\n}"
+            },
+            "url": "{{baseUrl}}/urls",
+            "description": "`customCode`: 3–20 caracteres, apenas letras, números, `_` e `-`.\n\n409 se o código já existir. Rate limit pode aplicar-se na criação."
+          },
+          "response": []
+        },
+        {
+          "name": "GET Estatísticas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/urls/{{shortCode}}/stats",
+            "description": "Retorna `shortCode`, `originalUrl`, `createdAt`, `clickCount`. 404 se não existir."
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Remover URL",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/urls/{{shortCode}}",
+            "description": "Resposta 204 sem corpo. 404 se não existir."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Redirect",
+      "item": [
+        {
+          "name": "GET Redirecionar por código",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/{{shortCode}}",
+            "description": "Resolve o código e redireciona (301 ou 302 conforme `REDIRECT_STATUS_CODE`). No Postman, desative \"Automatically follow redirects\" em Settings se quiser inspecionar o header `Location`."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

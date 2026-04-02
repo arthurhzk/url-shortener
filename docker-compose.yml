@@ -1,0 +1,50 @@
+services:
+  cassandra:
+    image: cassandra:4.1
+    ports:
+      - '9042:9042'
+    environment:
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+    healthcheck:
+      test: ['CMD-SHELL', "cqlsh -e 'describe keyspaces' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 40s
+
+  cassandra-init:
+    image: cassandra:4.1
+    depends_on:
+      cassandra:
+        condition: service_healthy
+    volumes:
+      - ./scripts/init-cassandra.cql:/init.cql:ro
+    entrypoint: ['/bin/sh', '-c', 'cqlsh cassandra -f /init.cql']
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - '6379:6379'
+    command: ['redis-server', '--maxmemory-policy', 'allkeys-lru']
+
+  app:
+    build: .
+    ports:
+      - '3000:3000'
+    environment:
+      PORT: 3000
+      SHORT_URL_BASE: http://localhost:3000
+      REDIRECT_STATUS_CODE: 301
+      CASSANDRA_CONTACT_POINTS: cassandra
+      CASSANDRA_LOCAL_DC: datacenter1
+      CASSANDRA_KEYSPACE: url_shortener
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_CACHE_TTL_SECONDS: 3600
+      REDIS_NEGATIVE_CACHE_TTL_SECONDS: 300
+    depends_on:
+      cassandra-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
